@@ -1,0 +1,135 @@
+openapi: 3.0.3
+info:
+  title: MyGoLangApp API
+  version: "1.0.0"
+
+servers:
+  - url: http://localhost:8080
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 401
+        message:
+          type: string
+          example: "Unauthenticated: missing or invalid token"
+      required:
+        - code
+        - message
+
+    User:
+      type: object
+      properties:
+        email:
+          type: string
+        role:
+          type: string
+        token:
+          type: string
+
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          example: "1"
+        merchant:
+          type: string
+          example: "Merchant A"
+        status:
+          type: string
+          example: "completed"
+        amount:
+          type: string
+          example: "100000"
+        created_at:
+          type: string
+          format: date-time
+
+  responses:
+    LoginResponse:
+      description: return token and user information
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/User"
+
+    PaymentListResponse:
+      description: Payment List
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              payments:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+
+    UnauthorizedError:
+      description: Authentication failed or missing credentials
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+paths:
+  /dashboard/v1/auth/login:
+    post:
+      summary: Login with email + password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          $ref: "#/components/responses/LoginResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /dashboard/v1/payments:
+    get:
+      summary: Get payments
+      operationId: getDashboardV1Payments
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          required: false
+          schema:
+            type: string
+            enum: [completed, processing, failed]
+
+        - in: query
+          name: sort
+          required: false
+          schema:
+            type: string
+            example: "-created_at"
+
+      responses:
+        "200":
+          $ref: "#/components/responses/PaymentListResponse"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
